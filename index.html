@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#2e7d32">
+  <title>FrigoSmart - Spesa, Frigo e Scadenze</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    :root {
+      --primary: #2e7d32;
+      --primary-light: #4caf50;
+      --primary-bg: #e8f5e9;
+      --bg: #f4f7f5;
+      --card: #ffffff;
+      --text: #1f2933;
+      --muted: #616e7c;
+      --border: #e0e7e3;
+      --danger: #d32f2f;
+      --warning: #ed6c02;
+      --pro: #f59e0b;
+      --pro-dark: #b45309;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      padding-bottom: 130px; /* Spazio per bottom nav + ad banner */
+    }
+
+    /* Header */
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    header h1 { font-size: 1.25rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .btn-pro-header {
+      background: linear-gradient(135deg, #fbbf24, #d97706);
+      color: #1f2933;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+    }
+    .btn-pro-header.is-pro {
+      background: rgba(255,255,255,0.2);
+      color: white;
+    }
+
+    /* Main Container */
+    main { max-width: 600px; margin: 0 auto; padding: 14px; }
+    .tab-section { display: none; }
+    .tab-section.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Cards & Forms */
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+      border: 1px solid var(--border);
+    }
+    .card-title { font-size: 1rem; font-weight: 700; margin-bottom: 10px; color: var(--primary); display: flex; justify-content: space-between; align-items: center; }
+
+    .form-row { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    input, select, textarea {
+      flex: 1;
+      min-width: 120px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fafafa;
+      color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); background: white; }
+    button.btn-primary {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.btn-secondary {
+      background: var(--primary-bg);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.btn-danger {
+      background: none;
+      border: none;
+      color: var(--danger);
+      font-size: 1.1rem;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+    .btn-scanner {
+      background: #1e293b;
+      color: white;
+      border: none;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Lists */
+    .item-list { list-style: none; }
+    .item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .item-row:last-child { border-bottom: none; }
+    .item-info { display: flex; align-items: center; gap: 10px; flex: 1; }
+    .item-info input[type="checkbox"] { width: 20px; height: 20px; flex: none; min-width: auto; accent-color: var(--primary); }
+    .item-text.done { text-decoration: line-through; color: var(--muted); }
+    .badge {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-weight: 600;
+      background: var(--primary-bg);
+      color: var(--primary);
+      display: inline-block;
+    }
+    .badge.exp-soon { background: #fff3e0; color: var(--warning); }
+    .badge.exp-over { background: #ffebee; color: var(--danger); }
+    .badge-pro {
+      background: #fef3c7;
+      color: var(--pro-dark);
+      font-size: 0.68rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    /* List Selector (Pro Multi-list) */
+    .list-selector-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+    .list-chip {
+      padding: 6px 12px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: white;
+      font-size: 0.85rem;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .list-chip.active { background: var(--primary); color: white; border-color: var(--primary); font-weight: 600; }
+
+    /* Stats Grid */
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .stat-box { background: var(--primary-bg); padding: 12px; border-radius: 10px; text-align: center; }
+    .stat-val { font-size: 1.4rem; font-weight: 800; color: var(--primary); }
+    .stat-lbl { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    /* Empty state */
+    .empty-msg { text-align: center; color: var(--muted); font-size: 0.9rem; padding: 16px 0; }
+
+    /* Bottom Navigation */
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 56px; /* Sopra il banner AdMob */
+      left: 0;
+      right: 0;
+      background: white;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 6px 0;
+      z-index: 99;
+    }
+    body.pro-mode nav.bottom-nav { bottom: 0; }
+    body.pro-mode { padding-bottom: 70px; }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.7rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+    .nav-btn span.icon { font-size: 1.25rem; }
+    .nav-btn.active { color: var(--primary); font-weight: 700; }
+
+    /* AdMob Banner Placeholder */
+    #ad-banner {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 56px;
+      background: #e9ecef;
+      border-top: 1px solid #ced4da;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      z-index: 100;
+      font-size: 0.78rem;
+      color: #495057;
+    }
+    body.pro-mode #ad-banner { display: none; }
+    .ad-tag {
+      background: #adb5bd;
+      color: white;
+      font-size: 0.65rem;
+      padding: 2px 5px;
+      border-radius: 3px;
+      margin-right: 6px;
+      font-weight: 700;
+    }
+
+    /* Modal Pro */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 200;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-content {
+      background: white;
+      border-radius: 16px;
+      max-width: 420px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .pro-feature-list { list-style: none; margin: 14px 0; }
+    .pro-feature-list li { padding: 6px 0; font-size: 0.92rem; display: flex; gap: 8px; align-items: flex-start; }
+    .btn-buy-pro {
+      width: 100%;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: white;
+      border: none;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+    .btn-close-modal {
+      width: 100%;
+      background: none;
+      border: none;
+      color: var(--muted);
+      padding: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>FrigoSmart</h1>
+    <button id="headerProBtn" class="btn-pro-header" onclick="openProModal()">Passa a Pro</button>
+  </header>
+
+  <main>
+    <!-- TAB 1: SPESA -->
+    <section id="tab-spesa" class="tab-section active">
+      <div class="list-selector-bar" id="listSelector"></div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Aggiungi alla spesa</span>
+          <button class="btn-scanner" onclick="triggerScanner()">Scanner <span class="badge-pro">PRO</span></button>
+        </div>
+        <div class="form-row">
+          <input type="text" id="spesaName" placeholder="Es. Latte, Mele, Pasta...">
+        </div>
+        <div class="form-row">
+          <select id="spesaCat">
+            <option value="Ortofrutta">Ortofrutta</option>
+            <option value="Latticini">Latticini e Uova</option>
+            <option value="Carne/Pesce">Carne e Pesce</option>
+            <option value="Dispensa">Dispensa</option>
+            <option value="Surgelati">Surgelati</option>
+            <option value="Casa/Igiene">Casa e Igiene</option>
+          </select>
+          <input type="number" id="spesaPrice" placeholder="€ stimato" step="0.10" min="0" style="max-width:110px;">
+          <button class="btn-primary" onclick="addSpesa()">+</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span id="currentListTitle">Lista: Casa</span>
+          <button class="btn-secondary" onclick="clearDoneSpesa()">Pulisci presi</button>
+        </div>
+        <ul class="item-list" id="spesaList"></ul>
+      </div>
+    </section>
+
+    <!-- TAB 2: FRIGO E SCADENZE -->
+    <section id="tab-frigo" class="tab-section">
+      <div class="card">
+        <div class="card-title">
+          <span>Inserisci nel frigo / dispensa</span>
+          <button class="btn-scanner" onclick="triggerScanner()">Scanner <span class="badge-pro">PRO</span></button>
+        </div>
+        <div class="form-row">
+          <input type="text" id="frigoName" placeholder="Prodotto (es. Yogurt greco)">
+        </div>
+        <div class="form-row">
+          <input type="date" id="frigoExp">
+          <button class="btn-primary" onclick="addFrigo()">Salva</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">In frigo (ordinati per scadenza)</div>
+        <ul class="item-list" id="frigoList"></ul>
+      </div>
+    </section>
+
+    <!-- TAB 3: RICETTE -->
+    <section id="tab-ricette" class="tab-section">
+      <div class="card">
+        <div class="card-title">
+          <span>Aggiungi ricetta personale</span>
+          <span class="badge-pro">PRO illimitate</span>
+        </div>
+        <div class="form-row">
+          <input type="text" id="ricettaTitle" placeholder="Titolo ricetta">
+        </div>
+        <div class="form-row">
+          <textarea id="ricettaIng" rows="2" placeholder="Ingredienti principali (es. uova, zucchine, parmigiano)"></textarea>
+        </div>
+        <button class="btn-primary" style="width:100%;" onclick="addRicetta()">Salva ricetta</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Le tue ricette</div>
+        <ul class="item-list" id="ricetteList"></ul>
+      </div>
+    </section>
+
+    <!-- TAB 4: PIANO PASTI -->
+    <section id="tab-piano" class="tab-section">
+      <div class="card">
+        <div class="card-title">Piano Pasti Settimanale</div>
+        <div id="pianoContainer"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: IMPOSTAZIONI / PRO -->
+    <section id="tab-altro" class="tab-section">
+      <div class="card">
+        <div class="card-title">
+          <span>Budget & Anti-spreco</span>
+          <span class="badge-pro">PRO</span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-val" id="statSpesa">0,00 €</div>
+            <div class="stat-lbl">Totale lista attuale</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statFrigo">0</div>
+            <div class="stat-lbl">Prodotti nel frigo</div>
+          </div>
+        </div>
+        <p style="font-size:0.82rem; color:var(--muted);">Nella versione Pro puoi monitorare il budget mensile e il valore degli alimenti salvati dalla scadenza.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Backup e ripristino dati</span>
+          <span class="badge-pro">PRO</span>
+        </div>
+        <div class="form-row">
+          <button class="btn-secondary" style="flex:1;" onclick="exportBackup()">Esporta JSON</button>
+          <button class="btn-secondary" style="flex:1;" onclick="document.getElementById('importFile').click()">Importa JSON</button>
+          <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importBackup(event)">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Informazioni e Privacy</div>
+        <p style="font-size:0.88rem; margin-bottom:8px;">
+          <a href="privacy.html" target="_blank" style="color:var(--primary); font-weight:600;">Leggi la Privacy Policy</a>
+        </p>
+        <p style="font-size:0.78rem; color:var(--muted);">FrigoSmart v1.0 — Dati salvati in locale sul dispositivo.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('spesa', this)"><span class="icon">🛒</span>Spesa</button>
+    <button class="nav-btn" onclick="switchTab('frigo', this)"><span class="icon">❄️</span>Frigo</button>
+    <button class="nav-btn" onclick="switchTab('ricette', this)"><span class="icon">🍳</span>Ricette</button>
+    <button class="nav-btn" onclick="switchTab('piano', this)"><span class="icon">📅</span>Piano</button>
+    <button class="nav-btn" onclick="switchTab('altro', this)"><span class="icon">⚙️</span>Altro</button>
+  </nav>
+
+  <!-- Spazio Banner AdMob (visibile solo in versione Free) -->
+  <div id="ad-banner">
+    <div><span class="ad-tag">AD</span>Spazio riservato al banner Google AdMob</div>
+    <button onclick="openProModal()" style="background:none; border:none; color:var(--primary); font-weight:700; cursor:pointer; font-size:0.78rem;">Rimuovi</button>
+  </div>
+
+  <!-- Modal Passa a Pro -->
+  <div id="proModal" class="modal-overlay">
+    <div class="modal-content">
+      <h2 style="color:var(--pro-dark); margin-bottom:4px;">FrigoSmart Pro</h2>
+      <p style="font-size:0.88rem; color:var(--muted);">Sblocca tutto una volta sola, per sempre.</p>
+      <ul class="pro-feature-list">
+        <li>✅ <strong>Zero pubblicità:</strong> nessun banner in basso</li>
+        <li>✅ <strong>Scanner codici a barre:</strong> aggiungi prodotti con la fotocamera</li>
+        <li>✅ <strong>Liste multiple illimitate:</strong> Casa, Festa, Farmacia...</li>
+        <li>✅ <strong>Backup & Condivisione:</strong> esporta e ripristina i tuoi dati</li>
+        <li>✅ <strong>Ricettario illimitato & Budget:</strong> statistiche spesa e anti-spreco</li>
+      </ul>
+      <button class="btn-buy-pro" onclick="unlockProDemo()">Sblocca Pro — 2,99 € (una tantum)</button>
+      <button class="btn-close-modal" onclick="closeProModal()">Continua con la versione gratuita</button>
+    </div>
+  </div>
+
+  <script>
+    // Registrazione Service Worker per PWA / Play Store
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // Stato iniziale
+    const defaultData = {
+      isPro: false,
+      activeList: 'Casa',
+      lists: {
+        'Casa': [
+          { name: 'Latte parzialmente scremato', cat: 'Latticini', price: 1.50, done: false },
+          { name: 'Mele Fuji', cat: 'Ortofrutta', price: 2.20, done: false }
+        ]
+      },
+      frigo: [
+        { name: 'Yogurt bianco', exp: new Date(Date.now() + 2 * 86400000).toISOString().split('T')[0] }
+      ],
+      ricette: [
+        { title: 'Pasta al pomodoro fresco', ing: 'Pasta, pomodorini, basilico, olio, aglio' },
+        { title: 'Frittata svuotafrigo', ing: 'Uova, verdure avanzate, parmigiano' }
+      ],
+      piano: {
+        'Lunedì': '', 'Martedì': '', 'Mercoledì': '', 'Giovedì': '',
+        'Venerdì': '', 'Sabato': '', 'Domenica': ''
+      }
+    };
+
+    let state = JSON.parse(localStorage.getItem('frigosmart_data')) || defaultData;
+
+    function saveState() {
+      localStorage.setItem('frigosmart_data', JSON.stringify(state));
+      renderAll();
+    }
+
+    // Navigazione Tab
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.tab-section').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tabId).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    // Modal Pro
+    function openProModal() {
+      if (state.isPro) {
+        alert('Hai già FrigoSmart Pro attivo!');
+        return;
+      }
+      document.getElementById('proModal').classList.add('open');
+    }
+    function closeProModal() {
+      document.getElementById('proModal').classList.remove('open');
+    }
+    function unlockProDemo() {
+      // Nota: in produzione su Google Play questo richiamerà Google Play Billing
+      state.isPro = true;
+      closeProModal();
+      saveState();
+      alert('Modalità Pro sbloccata! (In questa bozza web è una simulazione del pagamento Google Play).');
+    }
+
+    // Liste multiple (Free: 1 lista, Pro: illimitate)
+    function renderListSelector() {
+      const container = document.getElementById('listSelector');
+      container.innerHTML = '';
+      Object.keys(state.lists).forEach(listName => {
+        const chip = document.createElement('button');
+        chip.className = 'list-chip' + (listName === state.activeList ? ' active' : '');
+        chip.textContent = listName;
+        chip.onclick = () => { state.activeList = listName; saveState(); };
+        container.appendChild(chip);
+      });
+      const addBtn = document.createElement('button');
+      addBtn.className = 'list-chip';
+      addBtn.textContent = '+ Nuova lista';
+      addBtn.onclick = () => {
+        if (!state.isPro && Object.keys(state.lists).length >= 1) {
+          openProModal();
+          return;
+        }
+        const newName = prompt('Nome della nuova lista (es. Festa, Farmacia):');
+        if (newName && newName.trim() && !state.lists[newName.trim()]) {
+          state.lists[newName.trim()] = [];
+          state.activeList = newName.trim();
+          saveState();
+        }
+      };
+      container.appendChild(addBtn);
+    }
+
+    // Spesa
+    function addSpesa() {
+      const name = document.getElementById('spesaName').value.trim();
+      const cat = document.getElementById('spesaCat').value;
+      const price = parseFloat(document.getElementById('spesaPrice').value) || 0;
+      if (!name) return;
+      state.lists[state.activeList].push({ name, cat, price, done: false });
+      document.getElementById('spesaName').value = '';
+      document.getElementById('spesaPrice').value = '';
+      saveState();
+    }
+    function toggleSpesa(idx) {
+      state.lists[state.activeList][idx].done = !state.lists[state.activeList][idx].done;
+      saveState();
+    }
+    function removeSpesa(idx) {
+      state.lists[state.activeList].splice(idx, 1);
+      saveState();
+    }
+    function clearDoneSpesa() {
+      state.lists[state.activeList] = state.lists[state.activeList].filter(i => !i.done);
+      saveState();
+    }
+
+    // Scanner Pro
+    function triggerScanner() {
+      if (!state.isPro) {
+        openProModal();
+        return;
+      }
+      alert('Funzione Scanner Pro: qui si aprirà la fotocamera per leggere il codice a barre e cercare il prodotto su Open Food Facts.');
+    }
+
+    // Frigo
+    function addFrigo() {
+      const name = document.getElementById('frigoName').value.trim();
+      const exp = document.getElementById('frigoExp').value;
+      if (!name || !exp) return;
+      state.frigo.push({ name, exp });
+      state.frigo.sort((a, b) => new Date(a.exp) - new Date(b.exp));
+      document.getElementById('frigoName').value = '';
+      saveState();
+    }
+    function removeFrigo(idx) {
+      state.frigo.splice(idx, 1);
+      saveState();
+    }
+
+    // Ricette (Free max 3, Pro illimitate)
+    function addRicetta() {
+      if (!state.isPro && state.ricette.length >= 3) {
+        openProModal();
+        return;
+      }
+      const title = document.getElementById('ricettaTitle').value.trim();
+      const ing = document.getElementById('ricettaIng').value.trim();
+      if (!title) return;
+      state.ricette.push({ title, ing });
+      document.getElementById('ricettaTitle').value = '';
+      document.getElementById('ricettaIng').value = '';
+      saveState();
+    }
+    function removeRicetta(idx) {
+      state.ricette.splice(idx, 1);
+      saveState();
+    }
+
+    // Backup Pro
+    function exportBackup() {
+      if (!state.isPro) { openProModal(); return; }
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'frigosmart-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+    function importBackup(event) {
+      if (!state.isPro) { openProModal(); return; }
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          state = JSON.parse(e.target.result);
+          saveState();
+          alert('Backup ripristinato con successo!');
+        } catch {
+          alert('File non valido.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Render generale
+    function renderAll() {
+      // Gestione grafica Pro / Free
+      document.body.classList.toggle('pro-mode', state.isPro);
+      const proBtn = document.getElementById('headerProBtn');
+      proBtn.textContent = state.isPro ? 'PRO Attivo' : 'Passa a Pro';
+      proBtn.classList.toggle('is-pro', state.isPro);
+
+      // Spesa
+      renderListSelector();
+      document.getElementById('currentListTitle').textContent = 'Lista: ' + state.activeList;
+      const spesaUl = document.getElementById('spesaList');
+      const currentItems = state.lists[state.activeList] || [];
+      spesaUl.innerHTML = currentItems.length ? '' : '<li class="empty-msg">La lista è vuota.</li>';
+      let total = 0;
+      currentItems.forEach((item, idx) => {
+        total += item.price || 0;
+        const li = document.createElement('li');
+        li.className = 'item-row';
+        li.innerHTML = `
+          <div class="item-info">
+            <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleSpesa(${idx})">
+            <div>
+              <div class="item-text ${item.done ? 'done' : ''}">${item.name}</div>
+              <span class="badge">${item.cat}</span>
+              ${item.price ? `<span style="font-size:0.78rem; color:var(--muted); margin-left:6px;">${item.price.toFixed(2)} €</span>` : ''}
+            </div>
+          </div>
+          <button class="btn-danger" onclick="removeSpesa(${idx})">✕</button>
+        `;
+        spesaUl.appendChild(li);
+      });
+
+      // Frigo
+      const frigoUl = document.getElementById('frigoList');
+      frigoUl.innerHTML = state.frigo.length ? '' : '<li class="empty-msg">Nessun prodotto salvato nel frigo.</li>';
+      const today = new Date();
+      today.setHours(0,0,0,0);
+      state.frigo.forEach((item, idx) => {
+        const expDate = new Date(item.exp);
+        const diffDays = Math.ceil((expDate - today) / 86400000);
+        let badgeClass = 'badge';
+        let label = 'Scade tra ' + diffDays + ' gg';
+        if (diffDays < 0) { badgeClass = 'badge exp-over'; label = 'Scaduto'; }
+        else if (diffDays === 0) { badgeClass = 'badge exp-over'; label = 'Scade oggi'; }
+        else if (diffDays <= 3) { badgeClass = 'badge exp-soon'; label = 'Tra ' + diffDays + ' gg'; }
+        const li = document.createElement('li');
+        li.className = 'item-row';
+        li.innerHTML = `
+          <div>
+            <div style="font-weight:600;">${item.name}</div>
+            <span class="${badgeClass}">${label} (${item.exp})</span>
+          </div>
+          <button class="btn-danger" onclick="removeFrigo(${idx})">✕</button>
+        `;
+        frigoUl.appendChild(li);
+      });
+
+      // Ricette
+      const ricetteUl = document.getElementById('ricetteList');
+      ricetteUl.innerHTML = state.ricette.length ? '' : '<li class="empty-msg">Nessuna ricetta presente.</li>';
+      state.ricette.forEach((r, idx) => {
+        const li = document.createElement('li');
+        li.className = 'item-row';
+        li.innerHTML = `
+          <div>
+            <div style="font-weight:600;">${r.title}</div>
+            <div style="font-size:0.82rem; color:var(--muted);">${r.ing}</div>
+          </div>
+          <button class="btn-danger" onclick="removeRicetta(${idx})">✕</button>
+        `;
+        ricetteUl.appendChild(li);
+      });
+
+      // Piano pasti
+      const pianoDiv = document.getElementById('pianoContainer');
+      pianoDiv.innerHTML = '';
+      Object.keys(state.piano).forEach(day => {
+        const row = document.createElement('div');
+        row.className = 'form-row';
+        row.style.alignItems = 'center';
+        row.innerHTML = `<strong style="width:90px; font-size:0.88rem;">${day}</strong>`;
+        const input = document.createElement('input');
+        input.placeholder = 'Es. Risotto, Insalata...';
+        input.value = state.piano[day];
+        input.onchange = (e) => { state.piano[day] = e.target.value; saveState(); };
+        row.appendChild(input);
+        pianoDiv.appendChild(row);
+      });
+
+      // Statistiche
+      document.getElementById('statSpesa').textContent = total.toFixed(2).replace('.', ',') + ' €';
+      document.getElementById('statFrigo').textContent = state.frigo.length;
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>

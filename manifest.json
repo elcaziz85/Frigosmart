@@ -1,0 +1,23 @@
+{
+  "name": "FrigoSmart - Spesa, Frigo e Scadenze",
+  "short_name": "FrigoSmart",
+  "description": "Gestisci la lista della spesa, le scadenze del frigo, le ricette e il piano pasti settimanale.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f7f5",
+  "theme_color": "#2e7d32",
+  "orientation": "portrait",
+  "lang": "it",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
