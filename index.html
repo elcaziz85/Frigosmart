@@ -313,6 +313,50 @@
       <div class="list-selector-bar" id="listSelector"></div>
 
       <div class="card">
+        <label for="supermercato-preferito" style="display: block; font-weight: 700; margin-bottom: 6px; color: var(--primary);">
+          Supermercato preferito
+        </label>
+        <select id="supermercato-preferito" style="width: 100%;">
+          <option value="">-- Scegli un supermercato --</option>
+          <optgroup label="Supermercati e Ipermercati">
+            <option value="Alì / Alìper">Alì / Alìper</option>
+            <option value="Bennet">Bennet</option>
+            <option value="Carrefour">Carrefour</option>
+            <option value="Conad">Conad</option>
+            <option value="Coop">Coop</option>
+            <option value="Crai">Crai</option>
+            <option value="Despar / Eurospar / Interspar">Despar / Eurospar / Interspar</option>
+            <option value="Esselunga">Esselunga</option>
+            <option value="Famila">Famila</option>
+            <option value="Il Gigante">Il Gigante</option>
+            <option value="Iper La grande i">Iper La grande i</option>
+            <option value="Iperal">Iperal</option>
+            <option value="Maxi">Maxi</option>
+            <option value="Pam Panorama">Pam Panorama</option>
+            <option value="Rossetto">Rossetto</option>
+            <option value="Sigma">Sigma</option>
+            <option value="Tigros">Tigros</option>
+            <option value="Tosano">Tosano</option>
+          </optgroup>
+          <optgroup label="Discount">
+            <option value="Aldi">Aldi</option>
+            <option value="Dpiù">Dpiù</option>
+            <option value="Eurospin">Eurospin</option>
+            <option value="In's Mercato">In's Mercato</option>
+            <option value="LD / MD">LD / MD</option>
+            <option value="Lidl">Lidl</option>
+            <option value="Penny Market">Penny Market</option>
+            <option value="Prix">Prix</option>
+            <option value="Todis">Todis</option>
+          </optgroup>
+          <optgroup label="Biologico e Altro">
+            <option value="NaturaSì">NaturaSì</option>
+            <option value="Altro">Altro</option>
+          </optgroup>
+        </select>
+      </div>
+
+      <div class="card">
         <div class="card-title">
           <span>Aggiungi alla spesa</span>
           <button class="btn-scanner" onclick="triggerScanner()">Scanner <span class="badge-pro">PRO</span></button>
@@ -752,6 +796,16 @@
       document.getElementById('statSpesa').textContent = total.toFixed(2).replace('.', ',') + ' €';
       document.getElementById('statFrigo').textContent = state.frigo.length;
     }
+
+    // Supermercato preferito (salvataggio locale)
+    const selectSupermercato = document.getElementById('supermercato-preferito');
+    const supermercatoSalvato = localStorage.getItem('supermercatoPreferito');
+    if (supermercatoSalvato) {
+      selectSupermercato.value = supermercatoSalvato;
+    }
+    selectSupermercato.addEventListener('change', function () {
+      localStorage.setItem('supermercatoPreferito', this.value);
+    });
 
     renderAll();
   </script>
